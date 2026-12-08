@@ -80,6 +80,7 @@ let selectedFundId = state.funds[0]?.id || null;
 let selectedStatus = 'paid';
 let selectedReason = 'ไม่มีคนเก็บ';
 let selectedOffDays = [];
+let editingFundId = null;
 let currentWeekMonday = getMonday(new Date());
 let currentMonth = { year: new Date().getFullYear(), month: new Date().getMonth() };
 let reportScope = 'week';
@@ -98,6 +99,32 @@ function loadState() {
 
 function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  fetch('/api/data', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(state)
+  }).catch(() => {});
+}
+
+async function syncFromServer() {
+  try {
+    const res = await fetch('/api/data');
+    if (res.ok) {
+      const serverData = await res.json();
+      if (serverData && Array.isArray(serverData.funds) && Array.isArray(serverData.records)) {
+        state = serverData;
+        selectedFundId = state.funds[0]?.id || null;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        renderAll();
+        if (selectedFundId) {
+          const f = state.funds.find(x => x.id === selectedFundId);
+          if (f && selectedStatus === 'paid') entryAmountEl.value = f.dailyProfit;
+        }
+      }
+    }
+  } catch {
+    // Fallback to localStorage if server is not running
+  }
 }
 
 function showToast(msg) {
@@ -122,6 +149,7 @@ function init() {
     const f = state.funds.find(x => x.id === selectedFundId);
     if (f) entryAmountEl.value = f.dailyProfit;
   }
+  syncFromServer();
 }
 
 function bindEvents() {
@@ -261,6 +289,25 @@ function bindEvents() {
     const dailyProfit = parseFloat(document.getElementById('fund-daily').value) || 0;
     if (!name) return;
 
+    if (editingFundId) {
+      const idx = state.funds.findIndex(f => f.id === editingFundId);
+      if (idx !== -1) {
+        state.funds[idx] = {
+          ...state.funds[idx],
+          name,
+          zone,
+          principal,
+          dailyProfit,
+          offDays: [...selectedOffDays]
+        };
+      }
+      resetFundForm();
+      saveState();
+      renderAll();
+      showToast(`อัปเดตทุน "${name}" แล้ว`);
+      return;
+    }
+
     const newFund = {
       id: 'f_' + Date.now(),
       name,
@@ -273,11 +320,13 @@ function bindEvents() {
     selectedFundId = newFund.id;
     saveState();
 
-    e.target.reset();
-    selectedOffDays = [];
-    document.querySelectorAll('#off-days-selector .chip-select').forEach(b => b.classList.remove('active'));
+    resetFundForm();
     renderAll();
     showToast(`เพิ่มทุน "${name}" แล้ว`);
+  });
+
+  document.getElementById('btn-cancel-edit-fund').addEventListener('click', () => {
+    resetFundForm();
   });
 
   // Report Modal
@@ -538,11 +587,44 @@ function renderFundsList() {
           <span class="item-title">${f.name}${f.zone ? ` (${f.zone})` : ''}</span>
           <span class="item-sub">ลงทุน ${formatMoney(f.principal)}.- · กำไรวันละ ${formatMoney(f.dailyProfit)}.-${offText}</span>
         </div>
-        <button class="btn-icon" onclick="deleteFund('${f.id}')" title="ลบทุน">✕</button>
+        <div class="item-right">
+          <button class="btn-icon" onclick="editFund('${f.id}')" title="แก้ไขทุน">✏️</button>
+          <button class="btn-icon" onclick="deleteFund('${f.id}')" title="ลบทุน">✕</button>
+        </div>
       </div>
     `;
   }).join('');
 }
+
+function resetFundForm() {
+  editingFundId = null;
+  document.getElementById('add-fund-form').reset();
+  selectedOffDays = [];
+  document.querySelectorAll('#off-days-selector .chip-select').forEach(b => b.classList.remove('active'));
+  document.getElementById('fund-form-title').textContent = 'เพิ่มการลงทุนใหม่';
+  document.getElementById('btn-save-fund').textContent = '+ เพิ่มทุน';
+  document.getElementById('btn-cancel-edit-fund').classList.add('hidden');
+}
+
+window.editFund = function (id) {
+  const fund = state.funds.find(f => f.id === id);
+  if (!fund) return;
+  editingFundId = id;
+  document.getElementById('fund-name').value = fund.name;
+  document.getElementById('fund-zone').value = fund.zone || '';
+  document.getElementById('fund-principal').value = fund.principal;
+  document.getElementById('fund-daily').value = fund.dailyProfit;
+
+  selectedOffDays = [...(fund.offDays || [])];
+  document.querySelectorAll('#off-days-selector .chip-select').forEach(b => {
+    b.classList.toggle('active', selectedOffDays.includes(Number(b.dataset.day)));
+  });
+
+  document.getElementById('fund-form-title').textContent = `แก้ไขทุน: ${fund.name}`;
+  document.getElementById('btn-save-fund').textContent = 'บันทึกการแก้ไข';
+  document.getElementById('btn-cancel-edit-fund').classList.remove('hidden');
+  document.getElementById('add-fund-form').scrollIntoView({ behavior: 'smooth', block: 'center' });
+};
 
 window.deleteFund = function (id) {
   state.funds = state.funds.filter(f => f.id !== id);

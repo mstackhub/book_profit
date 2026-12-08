@@ -81,9 +81,6 @@
             <div id="reason-selector" class="chip-grid">
               <button type="button" class="chip-select" data-reason="ไม่มีคนเก็บ">ไม่มีคนเก็บ</button>
               <button type="button" class="chip-select" data-reason="วันหยุด">วันหยุด</button>
-              <button type="button" class="chip-select" data-reason="ขอเลื่อน">ขอเลื่อน</button>
-              <button type="button" class="chip-select" data-reason="ติดต่อไม่ได้">ติดต่อไม่ได้</button>
-              <button type="button" class="chip-select" data-reason="other">อื่นๆ...</button>
             </div>
             <input type="text" id="entry-custom-reason" class="input-text hidden mt-2" placeholder="ระบุเหตุผลเพิ่มเติม..." />
           </div>
@@ -184,7 +181,7 @@
     <main id="tab-funds" class="tab-panel">
       <section class="card">
         <div class="card-header">
-          <h2>เพิ่มการลงทุนใหม่</h2>
+          <h2 id="fund-form-title">เพิ่มการลงทุนใหม่</h2>
         </div>
         <form id="add-fund-form" class="fund-form">
           <div class="form-row">
@@ -219,7 +216,10 @@
               <button type="button" class="chip-select" data-day="0">อา</button>
             </div>
           </div>
-          <button type="submit" class="btn btn-primary">+ เพิ่มทุน</button>
+          <div class="form-actions" style="display:flex;gap:8px;">
+            <button type="submit" id="btn-save-fund" class="btn btn-primary" style="flex:1;">+ เพิ่มทุน</button>
+            <button type="button" id="btn-cancel-edit-fund" class="btn btn-ghost hidden">ยกเลิก</button>
+          </div>
         </form>
       </section>
 
