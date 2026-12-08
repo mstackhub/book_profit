@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Investment Tracker — บันทึกกำไรรายวัน</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <h1>Investment Tracker</h1>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-open-report" class="btn btn-primary btn-sm" title="สรุปข้อความส่งเจ้าของทุน">
+          📋 สรุปส่งเจ้าของทุน
+        </button>
+        <button id="btn-open-settings" class="btn btn-ghost btn-sm" title="สำรองข้อมูล">
+          ⚙️ ข้อมูล
+        </button>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="record" role="tab">บันทึก &amp; รายวัน</button>
+      <button class="tab" data-tab="weekly" role="tab">รายสัปดาห์ (จ-อา)</button>
+      <button class="tab" data-tab="monthly" role="tab">รายเดือน</button>
+      <button class="tab" data-tab="funds" role="tab">จัดการทุน</button>
+    </nav>
+
+    <!-- TAB 1: QUICK RECORD & DAILY LOG -->
+    <main id="tab-record" class="tab-panel active">
+      <!-- Quick Entry Card -->
+      <section class="card quick-entry-card">
+        <div class="card-header">
+          <h2>บันทึกยอดด่วน</h2>
+          <div class="date-quick-bar">
+            <button type="button" class="chip-btn" id="btn-date-today">วันนี้</button>
+            <button type="button" class="chip-btn" id="btn-date-yesterday">เมื่อวาน</button>
+            <input type="date" id="entry-date" class="input-date" />
+          </div>
+        </div>
+
+        <form id="quick-entry-form" class="quick-form">
+          <!-- Step 1: Select Investment -->
+          <div class="form-group">
+            <label class="form-label">1. ติ๊กเลือกทุน</label>
+            <div id="fund-selector" class="chip-grid">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Step 2: Status Toggle -->
+          <div class="form-group">
+            <label class="form-label">2. สถานะการเก็บ</label>
+            <div class="segmented-control">
+              <button type="button" class="seg-btn active" data-status="paid">✓ จ่ายแล้ว</button>
+              <button type="button" class="seg-btn" data-status="missed">✕ ไม่เก็บ / ติดปัญหา</button>
+            </div>
+          </div>
+
+          <!-- Step 3A: Amount (if paid) -->
+          <div id="paid-fields" class="form-group">
+            <label class="form-label" for="entry-amount">3. ยอดเงินที่ได้ (บาท)</label>
+            <div class="amount-input-wrap">
+              <input type="number" id="entry-amount" class="input-lg" placeholder="เช่น 160 หรือ 200" min="0" step="any" />
+              <span class="currency-suffix">บาท</span>
+            </div>
+          </div>
+
+          <!-- Step 3B: Reason (if missed) -->
+          <div id="missed-fields" class="form-group hidden">
+            <label class="form-label">3. ติ๊กเลือกเหตุผล</label>
+            <div id="reason-selector" class="chip-grid">
+              <button type="button" class="chip-select" data-reason="ไม่มีคนเก็บ">ไม่มีคนเก็บ</button>
+              <button type="button" class="chip-select" data-reason="วันหยุด">วันหยุด</button>
+              <button type="button" class="chip-select" data-reason="ขอเลื่อน">ขอเลื่อน</button>
+              <button type="button" class="chip-select" data-reason="ติดต่อไม่ได้">ติดต่อไม่ได้</button>
+              <button type="button" class="chip-select" data-reason="other">อื่นๆ...</button>
+            </div>
+            <input type="text" id="entry-custom-reason" class="input-text hidden mt-2" placeholder="ระบุเหตุผลเพิ่มเติม..." />
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">บันทึกรายการ</button>
+        </form>
+      </section>
+
+      <!-- Today's / Selected Date Log -->
+      <section class="card">
+        <div class="card-header">
+          <h2 id="daily-log-title">รายการวันที่เลือก</h2>
+          <span id="daily-log-total" class="badge-total">รวม 0.-</span>
+        </div>
+        <div id="daily-log-list" class="log-list">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 2: WEEKLY VIEW (MON - SUN) -->
+    <main id="tab-weekly" class="tab-panel">
+      <section class="card">
+        <div class="period-nav">
+          <button id="btn-prev-week" class="btn btn-ghost btn-sm">← สัปดาห์ก่อน</button>
+          <div class="period-title-wrap">
+            <h2 id="week-range-label">สัปดาห์นี้</h2>
+            <span class="period-sub">นับ จันทร์ - อาทิตย์</span>
+          </div>
+          <button id="btn-next-week" class="btn btn-ghost btn-sm">สัปดาห์ถัดไป →</button>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <span class="kpi-label">กำไรรวมสัปดาห์นี้</span>
+            <strong id="week-total-profit" class="kpi-value">0.-</strong>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-label">เป้าหมายสัปดาห์</span>
+            <strong id="week-expected-profit" class="kpi-value muted">0.-</strong>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-label">ไม่เก็บ / ขาด</span>
+            <strong id="week-missed-count" class="kpi-value">0 วัน</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>สรุปแยกตามทุน (สัปดาห์นี้)</h2>
+          <button id="btn-copy-week-inline" class="btn btn-outline btn-sm">📋 คัดลอกสรุป</button>
+        </div>
+        <div id="weekly-fund-breakdown" class="breakdown-list">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 3: MONTHLY VIEW -->
+    <main id="tab-monthly" class="tab-panel">
+      <section class="card">
+        <div class="period-nav">
+          <button id="btn-prev-month" class="btn btn-ghost btn-sm">← เดือนก่อน</button>
+          <div class="period-title-wrap">
+            <h2 id="month-label">เดือนนี้</h2>
+          </div>
+          <button id="btn-next-month" class="btn btn-ghost btn-sm">เดือนถัดไป →</button>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-box">
+            <span class="kpi-label">กำไรรวมเดือนนี้</span>
+            <strong id="month-total-profit" class="kpi-value">0.-</strong>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-label">จำนวนวันที่เก็บได้</span>
+            <strong id="month-paid-count" class="kpi-value">0 ครั้ง</strong>
+          </div>
+          <div class="kpi-box">
+            <span class="kpi-label">ไม่เก็บ / ติดปัญหา</span>
+            <strong id="month-missed-count" class="kpi-value">0 ครั้ง</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>สรุปแยกตามทุน (เดือนนี้)</h2>
+        </div>
+        <div id="monthly-fund-breakdown" class="breakdown-list">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 4: MANAGE FUNDS -->
+    <main id="tab-funds" class="tab-panel">
+      <section class="card">
+        <div class="card-header">
+          <h2>เพิ่มการลงทุนใหม่</h2>
+        </div>
+        <form id="add-fund-form" class="fund-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="fund-name">ชื่อทุน *</label>
+              <input type="text" id="fund-name" class="input-text" placeholder="เช่น ลงทุน A" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="fund-zone">เขต / พื้นที่</label>
+              <input type="text" id="fund-zone" class="input-text" placeholder="เช่น เขตรังสิต" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="fund-principal">เงินลงทุน (บาท) *</label>
+              <input type="number" id="fund-principal" class="input-text" placeholder="เช่น 1500" min="0" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="fund-daily">กำไรต่อวัน (บาท) *</label>
+              <input type="number" id="fund-daily" class="input-text" placeholder="เช่น 30" min="0" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">วันหยุดประจำสัปดาห์ (ถ้ามี)</label>
+            <div id="off-days-selector" class="chip-grid">
+              <button type="button" class="chip-select" data-day="1">จ</button>
+              <button type="button" class="chip-select" data-day="2">อ</button>
+              <button type="button" class="chip-select" data-day="3">พ</button>
+              <button type="button" class="chip-select" data-day="4">พฤ</button>
+              <button type="button" class="chip-select" data-day="5">ศ</button>
+              <button type="button" class="chip-select" data-day="6">ส</button>
+              <button type="button" class="chip-select" data-day="0">อา</button>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">+ เพิ่มทุน</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>รายการทุนทั้งหมด</h2>
+        </div>
+        <div id="funds-list" class="funds-list">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: REPORT GENERATOR -->
+  <div id="report-modal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>สรุปข้อความส่งเจ้าของทุน</h3>
+        <button id="btn-close-report" class="btn-icon">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">เลือกรูปแบบสรุป</label>
+          <div class="segmented-control">
+            <button type="button" class="seg-btn active" data-report-scope="week">รายสัปดาห์ (จ-อา)</button>
+            <button type="button" class="seg-btn" data-report-scope="month">รายเดือน</button>
+          </div>
+        </div>
+        <textarea id="report-text" class="report-textarea" rows="10" readonly></textarea>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-copy-report" class="btn btn-primary btn-block">📋 คัดลอกข้อความ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: DATA BACKUP -->
+  <div id="settings-modal" class="modal hidden">
+    <div class="modal-backdrop"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>จัดการข้อมูล (Local Storage)</h3>
+        <button id="btn-close-settings" class="btn-icon">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted">ข้อมูลทั้งหมดถูกบันทึกไว้ในเบราว์เซอร์ของคุณ สามารถสำรองหรือโหลดคืนได้</p>
+        <div class="stack-actions">
+          <button id="btn-export-json" class="btn btn-outline btn-block">⬇️ ดาวน์โหลดไฟล์สำรอง (.json)</button>
+          <label class="btn btn-outline btn-block file-label">
+            ⬆️ นำเข้าไฟล์สำรอง (.json)
+            <input type="file" id="input-import-json" accept=".json" hidden />
+          </label>
+          <button id="btn-reset-demo" class="btn btn-ghost btn-block text-danger">รีเซ็ตเป็นข้อมูลตัวอย่าง</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
